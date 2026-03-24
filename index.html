@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SinergIA — Confirmação Inteligente de Restabelecimento</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cemig: { DEFAULT:'#015f3d', light:'#e6f2ed', dark:'#004d32', 50:'#f0faf5' },
+            accent: { DEFAULT:'#fe9007', light:'#fff4e5' },
+            danger: { DEFAULT:'#dc2626', light:'#fef2f2' },
+            warn: { DEFAULT:'#f59e0b', light:'#fffbeb' }
+          },
+          fontFamily: {
+            sans: ['Inter','system-ui','sans-serif'],
+            mono: ['JetBrains Mono','monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    [x-cloak]{display:none!important}
+    @keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+    @keyframes pulse-ring{0%{opacity:.6;r:6}100%{opacity:0;r:18}}
+    .pulse-dot{animation:pulse-dot 2s ease-in-out infinite}
+    .fade-in{animation:fadeIn .3s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .whatsapp-bubble{position:relative;border-radius:8px;padding:8px 12px;max-width:85%;font-size:13px;line-height:1.4}
+    .whatsapp-bubble.sent{background:#d9fdd3;margin-left:auto;border-top-right-radius:0}
+    .whatsapp-bubble.received{background:#fff;margin-right:auto;border-top-left-radius:0}
+    .whatsapp-bubble .time{font-size:10px;color:#667781;text-align:right;margin-top:2px}
+    ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#f1f1f1;border-radius:3px}::-webkit-scrollbar-thumb{background:#c1c1c1;border-radius:3px}
+    .topo-line{stroke:#1e3a5f;stroke-width:3;fill:none;stroke-linecap:round}
+    .topo-branch{stroke:#4a7a9b;stroke-width:2;fill:none;stroke-linecap:round}
+  </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 min-h-screen flex flex-col" x-data="app()" x-cloak>
+
+  <!-- HEADER -->
+  <header class="bg-white border-b border-gray-200 h-14 flex items-center justify-between px-5 sticky top-0 z-50 shadow-sm">
+    <div class="flex items-center gap-3">
+      <img src="data:image/png;base64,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" alt="CEMIG" class="h-7">
+      <span class="text-gray-300 text-lg font-light">|</span>
+      <span class="text-lg font-bold text-cemig tracking-tight">SinergIA</span>
+      <span class="text-[11px] text-gray-400 mt-0.5 hidden sm:inline">por Stokhos IA</span>
+    </div>
+    <div class="flex items-center gap-3 text-xs text-gray-500">
+      <span class="font-mono">24/03/2026 14:52</span>
+      <span class="flex items-center gap-1.5 text-cemig bg-cemig-light px-2.5 py-1 rounded-full font-medium">
+        <span class="w-1.5 h-1.5 bg-cemig rounded-full pulse-dot"></span>Online
+      </span>
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden">
+    <!-- SIDEBAR -->
+    <aside class="w-56 bg-white border-r border-gray-200 py-5 flex-shrink-0 flex flex-col">
+      <nav class="space-y-0.5 px-3 flex-1">
+        <template x-for="(tab, i) in tabs" :key="tab.id">
+          <button @click="activeTab = tab.id; initChartsFor(tab.id)"
+            class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-all"
+            :class="activeTab === tab.id ? 'bg-cemig text-white font-semibold shadow-sm' : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 font-medium'">
+            <span class="w-6 h-6 rounded flex items-center justify-center text-xs font-bold"
+              :class="activeTab === tab.id ? 'bg-white/20' : 'bg-gray-100 text-gray-500'"
+              x-text="i + 1"></span>
+            <span class="text-left leading-tight" x-text="tab.label"></span>
+          </button>
+        </template>
+      </nav>
+      <div class="px-4 pt-4 border-t border-gray-100 mt-2">
+        <p class="text-[10px] text-gray-400 leading-relaxed">Monitorando<br><span class="font-mono text-gray-500">2.456</span> alimentadores<br><span class="font-mono text-gray-500">36.669</span> religadores<br><span class="font-mono text-gray-500">618K+</span> chaves-fusível</p>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 overflow-y-auto p-6">
+
+      <!-- TAB 1: PAINEL OPERACIONAL -->
+      <div x-show="activeTab === 'painel'" x-cloak class="fade-in">
+        <div class="flex items-center justify-between mb-6">
+          <div><h1 class="text-xl font-bold text-gray-900">Painel Operacional</h1><p class="text-sm text-gray-500 mt-0.5">Visão geral — 24/03/2026</p></div>
+        </div>
+        <!-- KPIs -->
+        <div class="grid grid-cols-5 gap-4 mb-6">
+          <template x-for="kpi in kpis" :key="kpi.label">
+            <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
+              <p class="text-xs text-gray-500 mb-1" x-text="kpi.label"></p>
+              <p class="text-2xl font-bold" :class="kpi.color" x-text="kpi.value"></p>
+              <p class="text-[10px] mt-1" :class="kpi.trendColor" x-text="kpi.trend"></p>
+            </div>
+          </template>
+        </div>
+        <!-- Map + List -->
+        <div class="grid grid-cols-3 gap-4 mb-6">
+          <div class="col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+            <h2 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+              <svg class="w-4 h-4 text-cemig" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              Área de Concessão CEMIG — Ocorrências Ativas
+            </h2>
+            <div style="position:relative; height:320px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, #f0faf5, #e6f2ed); border-radius:10px; overflow:hidden;">
+              <img src="mapa_mg.png" alt="Mapa MG" style="position:absolute; width:90%; height:90%; object-fit:contain; opacity:0.35; filter:contrast(1.2);">
+              <svg viewBox="0 0 600 340" style="width:100%; max-height:100%; position:relative; z-index:1;" xmlns="http://www.w3.org/2000/svg">
+                <text x="300" y="22" text-anchor="middle" fill="#015f3d" font-size="11" font-weight="600">Área de Concessão CEMIG — 774 municípios</text>
+                <!-- Occurrence dots positioned over real MG map -->
+                <g style="cursor:pointer" @click="activeTab='predespacho'; initChartsFor('predespacho')">
+                  <circle cx="360" cy="200" r="12" fill="#dc2626" opacity="0.15"/>
+                  <circle cx="360" cy="200" r="5" fill="#dc2626">
+                    <animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite"/>
+                  </circle>
+                  <text x="373" y="196" font-size="9" fill="#dc2626" font-weight="700">BHPM-18</text>
+                  <text x="373" y="208" font-size="7" fill="#dc2626">Nested detectado →</text>
+                </g>
+                <g><circle cx="380" cy="215" r="4" fill="#16a34a"/><text x="390" y="218" font-size="7" fill="#6b7280">BHCT-235 ✓</text></g>
+                <g><circle cx="320" cy="205" r="5" fill="#f59e0b"><animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite"/></circle><text x="295" y="208" font-size="7" fill="#92400e" text-anchor="end">BETD-213 (67%)</text></g>
+                <g><circle cx="340" cy="170" r="4" fill="#16a34a"/><text x="325" y="167" font-size="7" fill="#6b7280" text-anchor="end">BHSN-25 ✓</text></g>
+                <g><circle cx="250" cy="145" r="4" fill="#16a34a"/><text x="235" y="142" font-size="7" fill="#6b7280" text-anchor="end">SLAD-206 ✓</text></g>
+                <!-- Legend -->
+                <g transform="translate(440,280)">
+                  <circle cx="0" cy="0" r="4" fill="#dc2626"/><text x="8" y="3" font-size="8" fill="#6b7280">Nested detectado</text>
+                  <circle cx="0" cy="14" r="4" fill="#f59e0b"/><text x="8" y="17" font-size="8" fill="#6b7280">Aguardando</text>
+                  <circle cx="0" cy="28" r="4" fill="#16a34a"/><text x="8" y="31" font-size="8" fill="#6b7280">Confirmado</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+            <h2 class="text-sm font-semibold text-gray-700 mb-3">Ocorrências Recentes</h2>
+            <div class="space-y-2">
+              <template x-for="oc in ocorrencias" :key="oc.id">
+                <div class="p-2.5 rounded-lg border cursor-pointer hover:shadow-sm transition text-xs"
+                  :class="oc.status === 'nested' ? 'border-red-200 bg-red-50' : oc.status === 'aguardando' ? 'border-amber-200 bg-amber-50' : 'border-gray-100 bg-gray-50'"
+                  @click="activeTab='predespacho'; initChartsFor('predespacho')">
+                  <div class="flex justify-between items-center">
+                    <span class="font-mono font-semibold text-gray-700" x-text="oc.id"></span>
+                    <span class="text-gray-400" x-text="oc.hora"></span>
+                  </div>
+                  <div class="flex justify-between items-center mt-1">
+                    <span class="font-mono text-gray-500" x-text="oc.alimentador"></span>
+                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full"
+                      :class="oc.status === 'nested' ? 'bg-red-100 text-red-700' : oc.status === 'aguardando' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'"
+                      x-text="oc.desc"></span>
+                  </div>
+                </div>
+              </template>
+            </div>
+            <div class="mt-4 pt-3 border-t border-gray-100">
+              <h3 class="text-xs font-semibold text-gray-600 mb-2">Performance Hoje</h3>
+              <div class="space-y-2">
+                <div><div class="flex justify-between text-[10px] text-gray-500 mb-0.5"><span>Tempo médio confirmação</span><span class="font-mono">8 min</span></div><div class="h-1.5 bg-gray-100 rounded-full"><div class="h-full bg-cemig rounded-full" style="width:65%"></div></div></div>
+                <div><div class="flex justify-between text-[10px] text-gray-500 mb-0.5"><span>Taxa de detecção</span><span class="font-mono">71%</span></div><div class="h-1.5 bg-gray-100 rounded-full"><div class="h-full bg-accent rounded-full" style="width:71%"></div></div></div>
+                <div><div class="flex justify-between text-[10px] text-gray-500 mb-0.5"><span>Uptime sistema</span><span class="font-mono">99,8%</span></div><div class="h-1.5 bg-gray-100 rounded-full"><div class="h-full bg-cemig rounded-full" style="width:99.8%"></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Chart -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+          <h2 class="text-sm font-semibold text-gray-700 mb-3">Ocorrências por Hora do Dia</h2>
+          <div class="h-48"><canvas id="chartOcorrencias"></canvas></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: PRÉ-DESPACHO -->
+      <div x-show="activeTab === 'predespacho'" x-cloak class="fade-in">
+        <div class="mb-5">
+          <h1 class="text-xl font-bold text-gray-900">Análise Pré-Despacho</h1>
+          <p class="text-sm text-gray-500 mt-0.5">Camada proativa — Predição ANTES da equipe sair</p>
+        </div>
+        <!-- ADMS Event -->
+        <div class="bg-accent-light border border-amber-200 rounded-xl p-4 mb-5 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-accent rounded-lg flex items-center justify-center"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
+            <div>
+              <p class="text-sm font-semibold text-gray-800">Evento recebido do ADMS às <span class="font-mono">14:23:07</span></p>
+              <p class="text-xs text-gray-500">Ocorrência <span class="font-mono font-semibold">OC-2026-0847</span> · Alimentador <span class="font-mono font-semibold">BHPM-18</span> · Religador <span class="font-mono">RL-1145055266</span></p>
+            </div>
+          </div>
+          <span class="text-xs font-medium text-accent bg-white px-3 py-1.5 rounded-full border border-amber-200">Análise em andamento...</span>
+        </div>
+        <!-- Occurrence data -->
+        <div class="grid grid-cols-6 gap-3 mb-5">
+          <div class="bg-white rounded-lg border border-gray-200 p-3"><p class="text-[10px] text-gray-400 uppercase tracking-wider">Subestação</p><p class="text-sm font-semibold mt-0.5">Pampulha</p></div>
+          <div class="bg-white rounded-lg border border-gray-200 p-3"><p class="text-[10px] text-gray-400 uppercase tracking-wider">UCs Afetadas</p><p class="text-sm font-semibold mt-0.5">127</p></div>
+          <div class="bg-white rounded-lg border border-gray-200 p-3"><p class="text-[10px] text-gray-400 uppercase tracking-wider">Reclamantes</p><p class="text-sm font-semibold mt-0.5">18 protocolos</p></div>
+          <div class="bg-white rounded-lg border border-gray-200 p-3"><p class="text-[10px] text-gray-400 uppercase tracking-wider">Clima</p><p class="text-sm font-semibold mt-0.5">Tempestade</p></div>
+          <div class="bg-white rounded-lg border border-gray-200 p-3"><p class="text-[10px] text-gray-400 uppercase tracking-wider">Religadores</p><p class="text-sm font-mono font-semibold mt-0.5">18</p></div>
+          <div class="bg-white rounded-lg border border-gray-200 p-3"><p class="text-[10px] text-gray-400 uppercase tracking-wider">Chaves-fusível</p><p class="text-sm font-mono font-semibold mt-0.5">159</p></div>
+        </div>
+        <!-- Topology + Analysis -->
+        <div class="grid grid-cols-2 gap-4 mb-5">
+          <!-- Topology SVG -->
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+            <h2 class="text-sm font-semibold text-gray-700 mb-2">Topologia — Alimentador BHPM-18</h2>
+            <svg viewBox="0 0 680 330" class="w-full" xmlns="http://www.w3.org/2000/svg">
+              <!-- Trunk line -->
+              <line x1="30" y1="165" x2="160" y2="165" class="topo-line"/>
+              <line x1="160" y1="165" x2="260" y2="165" class="topo-line"/>
+              <!-- Disjuntor -->
+              <rect x="10" y="151" width="40" height="28" rx="4" fill="#1e3a5f"/><text x="30" y="169" text-anchor="middle" fill="white" font-size="10" font-weight="600">DJ</text>
+              <text x="30" y="195" text-anchor="middle" fill="#6b7280" font-size="8" class="font-mono">5155138</text>
+              <!-- Religador (fault point) -->
+              <circle cx="160" cy="165" r="18" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+              <text x="160" y="170" text-anchor="middle" fill="white" font-size="10" font-weight="700">RL</text>
+              <text x="160" y="200" text-anchor="middle" fill="#dc2626" font-size="8" font-weight="600" class="font-mono">1145055266</text>
+              <text x="160" y="140" text-anchor="middle" fill="#dc2626" font-size="9" font-weight="700">FALTA PRINCIPAL</text>
+              <!-- Ramal A (high risk) — Y branch UP -->
+              <line x1="260" y1="165" x2="340" y2="65" class="topo-branch" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="6,3"/>
+              <text x="275" y="95" fill="#dc2626" font-size="11" font-weight="700">Ramal A</text>
+              <rect x="325" y="45" width="70" height="35" rx="5" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+              <text x="360" y="60" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="700">CF</text>
+              <text x="360" y="74" text-anchor="middle" fill="#dc2626" font-size="7" class="font-mono">1615824000</text>
+              <!-- Ramal A consumers -->
+              <line x1="395" y1="62" x2="420" y2="45"/><circle cx="427" cy="38" r="5" fill="#dc2626" opacity="0.7"/><circle cx="439" cy="32" r="5" fill="#dc2626" opacity="0.7"/><circle cx="451" cy="38" r="5" fill="#dc2626" opacity="0.7"/><circle cx="427" cy="50" r="5" fill="#dc2626" opacity="0.7"/><circle cx="439" cy="56" r="5" fill="#dc2626" opacity="0.7"/><circle cx="451" cy="50" r="5" fill="#dc2626" opacity="0.7"/>
+              <!-- Info badge A -->
+              <rect x="472" y="15" width="190" height="38" rx="7" fill="#fef2f2" stroke="#dc2626" stroke-width="1"/>
+              <text x="567" y="32" text-anchor="middle" fill="#dc2626" font-size="9" font-weight="700">6 reclamantes agora</text>
+              <text x="567" y="46" text-anchor="middle" fill="#dc2626" font-size="8">3 nested em 12 meses</text>
+              <rect x="507" y="58" width="120" height="22" rx="11" fill="#dc2626"/>
+              <text x="567" y="73" text-anchor="middle" fill="white" font-size="10" font-weight="700">RISCO ALTO</text>
+              <!-- Ramal B — Y branch MIDDLE-RIGHT -->
+              <line x1="260" y1="165" x2="340" y2="165" class="topo-branch" stroke="#f59e0b" stroke-width="2"/>
+              <text x="280" y="158" fill="#92400e" font-size="11" font-weight="600">Ramal B</text>
+              <rect x="325" y="150" width="70" height="30" rx="5" fill="#fffbeb" stroke="#f59e0b" stroke-width="1"/>
+              <text x="360" y="163" text-anchor="middle" fill="#92400e" font-size="10" font-weight="600">TR</text>
+              <text x="360" y="175" text-anchor="middle" fill="#92400e" font-size="7" class="font-mono">300 kVA</text>
+              <line x1="395" y1="165" x2="420" y2="155"/><circle cx="427" cy="150" r="5" fill="#f59e0b" opacity="0.5"/><circle cx="439" cy="155" r="5" fill="#f59e0b" opacity="0.5"/><circle cx="427" cy="163" r="5" fill="#f59e0b" opacity="0.5"/><circle cx="439" cy="168" r="5" fill="#f59e0b" opacity="0.5"/><circle cx="451" cy="158" r="5" fill="#f59e0b" opacity="0.5"/>
+              <rect x="472" y="142" width="190" height="28" rx="7" fill="#fffbeb" stroke="#f59e0b" stroke-width="1"/>
+              <text x="567" y="160" text-anchor="middle" fill="#92400e" font-size="9" font-weight="600">5 reclam. agora — proporcional</text>
+              <text x="567" y="185" font-size="10" fill="#92400e" font-weight="700" text-anchor="middle">RISCO MÉDIO</text>
+              <!-- Ramal C — Y branch DOWN -->
+              <line x1="260" y1="165" x2="340" y2="260" class="topo-branch"/>
+              <text x="275" y="235" fill="#015f3d" font-size="11" font-weight="600">Ramal C</text>
+              <rect x="325" y="245" width="70" height="30" rx="5" fill="#f0faf5" stroke="#015f3d" stroke-width="1"/>
+              <text x="360" y="258" text-anchor="middle" fill="#015f3d" font-size="10" font-weight="600">CF</text>
+              <text x="360" y="270" text-anchor="middle" fill="#015f3d" font-size="7" class="font-mono">0893</text>
+              <line x1="395" y1="260" x2="420" y2="262"/><circle cx="427" cy="265" r="5" fill="#16a34a" opacity="0.5"/><circle cx="439" cy="258" r="5" fill="#16a34a" opacity="0.5"/><circle cx="451" cy="266" r="5" fill="#16a34a" opacity="0.5"/>
+              <rect x="472" y="248" width="190" height="28" rx="7" fill="#f0faf5" stroke="#16a34a" stroke-width="1"/>
+              <text x="567" y="266" text-anchor="middle" fill="#015f3d" font-size="9" font-weight="600">3 reclam. agora — sem histórico</text>
+              <text x="567" y="292" font-size="10" fill="#015f3d" font-weight="700" text-anchor="middle">RISCO BAIXO</text>
+              <!-- Legend -->
+              <g transform="translate(15,295)">
+                <text x="0" y="0" font-size="9" fill="#6b7280" font-weight="600">LEGENDA:</text>
+                <rect x="65" y="-9" width="12" height="12" rx="2" fill="#1e3a5f"/><text x="82" y="1" font-size="8" fill="#6b7280">Disjuntor</text>
+                <circle cx="155" cy="-3" r="6" fill="#dc2626"/><text x="166" y="1" font-size="8" fill="#6b7280">Religador (falta)</text>
+                <rect x="265" y="-9" width="12" height="12" rx="2" fill="#fef2f2" stroke="#dc2626" stroke-width="0.5"/><text x="282" y="1" font-size="8" fill="#6b7280">Chave-fusível</text>
+                <circle cx="375" cy="-3" r="4" fill="#dc2626" opacity="0.6"/><text x="384" y="1" font-size="8" fill="#6b7280">Reclamante</text>
+              </g>
+            </svg>
+          </div>
+          <!-- Historical occurrences -->
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+            <h2 class="text-sm font-semibold text-gray-700 mb-2">Histórico de Ocorrências — BHPM-18</h2>
+            <div class="h-56"><canvas id="chartHistorico"></canvas></div>
+            <div class="mt-2 p-2 bg-red-50 border border-red-200 rounded-lg">
+              <p class="text-xs text-red-700"><span class="font-semibold">Padrão identificado:</span> Ramal A (CF-1615824000) concentrou 3 dos 5 nested outages dos últimos 12 meses neste alimentador</p>
+            </div>
+          </div>
+        </div>
+        <!-- Prediction table -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 mb-5">
+          <h2 class="text-sm font-semibold text-gray-700 mb-3">Predição por Trecho — Reclamações Atuais × Topologia × Histórico</h2>
+          <table class="w-full text-sm">
+            <thead><tr class="text-left text-xs text-gray-500 uppercase tracking-wider border-b"><th class="pb-2">Trecho</th><th class="pb-2">Equipamento</th><th class="pb-2">Reclamantes agora</th><th class="pb-2">Concentração vs tamanho</th><th class="pb-2">Histórico nested</th><th class="pb-2">Risco combinado</th></tr></thead>
+            <tbody>
+              <tr class="border-b border-red-100 bg-red-50"><td class="py-2 font-medium">Ramal A</td><td class="py-2 font-mono text-xs">CF-1615824000</td><td class="py-2 text-xs font-semibold">6 de 18 (33%)</td><td class="py-2"><span class="bg-red-100 text-red-700 px-1.5 py-0.5 rounded-full text-[10px] font-bold">ALTA — ramal tem 15% das UCs</span></td><td class="py-2 text-xs text-gray-600">3 nested / 12 meses</td><td class="py-2"><span class="bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-xs font-bold">78%</span></td></tr>
+              <tr class="border-b border-gray-100"><td class="py-2 font-medium">Ramal B</td><td class="py-2 font-mono text-xs">TR-1615824018</td><td class="py-2 text-xs font-semibold">5 de 18 (28%)</td><td class="py-2"><span class="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full text-[10px] font-bold">MÉDIA — proporcional</span></td><td class="py-2 text-xs text-gray-600">Vegetação + 8 meses</td><td class="py-2"><span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-xs font-bold">45%</span></td></tr>
+              <tr><td class="py-2 font-medium">Ramal C</td><td class="py-2 font-mono text-xs">CF-0893</td><td class="py-2 text-xs font-semibold">3 de 18 (17%)</td><td class="py-2"><span class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full text-[10px] font-bold">BAIXA — proporcional</span></td><td class="py-2 text-xs text-gray-600">Sem histórico</td><td class="py-2"><span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs font-bold">12%</span></td></tr>
+            </tbody>
+          </table>
+          <p class="text-[10px] text-gray-400 mt-2">* 4 reclamantes restantes no tronco principal (montante do religador) — sem risco de nested outage</p>
+        </div>
+        <!-- Recommendation -->
+        <div class="bg-cemig text-white rounded-xl p-4 flex items-start gap-3">
+          <svg class="w-6 h-6 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+          <div><p class="text-sm font-semibold">Recomendação Pré-Despacho</p><p class="text-sm mt-1 opacity-90">Além do ponto principal (<span class="font-mono">RL-1145055266</span>), verificar <strong>Ramal A</strong> (<span class="font-mono">CF-1615824000</span>) — 78% de probabilidade de nested outage — 33% dos reclamantes concentrados num ramal que atende apenas 15% das UCs + histórico de 3 nested outages em 12 meses.</p></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: CONFIRMAÇÃO ATIVA -->
+      <div x-show="activeTab === 'confirmacao'" x-cloak class="fade-in">
+        <div class="mb-5">
+          <h1 class="text-xl font-bold text-gray-900">Confirmação Ativa</h1>
+          <p class="text-sm text-gray-500 mt-0.5">Camada reativa — Pós-reparo, confirmação com cada reclamante</p>
+        </div>
+        <!-- Progress bar -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 mb-5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-semibold text-gray-700">Progresso de Confirmação</span>
+            <span class="text-xs text-gray-500">18 reclamantes · 11 contatados · <span class="font-semibold">61%</span> responderam</span>
+          </div>
+          <div class="flex h-5 rounded-full overflow-hidden border border-gray-200">
+            <div class="bg-green-500 flex items-center justify-center" style="width:44.4%"><span class="text-[9px] text-white font-bold">8 Voltou</span></div>
+            <div class="bg-red-500 flex items-center justify-center" style="width:16.7%"><span class="text-[9px] text-white font-bold">3 Não</span></div>
+            <div class="bg-gray-300 flex items-center justify-center" style="width:27.8%"><span class="text-[9px] text-gray-600 font-bold">5 Aguardando</span></div>
+            <div class="bg-yellow-400 flex items-center justify-center" style="width:11.1%"><span class="text-[9px] text-gray-700 font-bold">2</span></div>
+          </div>
+        </div>
+        <!-- Table + WhatsApp -->
+        <div class="grid grid-cols-5 gap-4 mb-5">
+          <div class="col-span-3 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-gray-200"><h2 class="text-sm font-semibold text-gray-700">Lista de Reclamantes — Ordenada por Risco IA</h2></div>
+            <div class="overflow-y-auto" style="max-height:380px">
+              <table class="w-full text-xs">
+                <thead class="sticky top-0 bg-gray-50"><tr class="text-left text-[10px] text-gray-500 uppercase tracking-wider"><th class="px-3 py-2">#</th><th class="px-3 py-2">Protocolo</th><th class="px-3 py-2">Nome</th><th class="px-3 py-2">Risco</th><th class="px-3 py-2">Canal</th><th class="px-3 py-2">Status</th><th class="px-3 py-2">Hora</th></tr></thead>
+                <tbody>
+                  <template x-for="r in reclamantes" :key="r.num">
+                    <tr class="border-b border-gray-50 hover:bg-gray-50" :class="r.status === 'nao' ? 'bg-red-50' : ''">
+                      <td class="px-3 py-2 font-mono" x-text="r.num"></td>
+                      <td class="px-3 py-2 font-mono font-medium" x-text="r.protocolo"></td>
+                      <td class="px-3 py-2" x-text="r.nome"></td>
+                      <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold" :class="r.risco === 'alto' ? 'bg-red-100 text-red-700' : r.risco === 'medio' ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'" x-text="r.risco.charAt(0).toUpperCase() + r.risco.slice(1)"></span></td>
+                      <td class="px-3 py-2 text-gray-500" x-text="r.canal"></td>
+                      <td class="px-3 py-2"><span class="font-medium" :class="r.status === 'nao' ? 'text-red-600' : r.status === 'sim' ? 'text-green-600' : r.status === 'aguardando' ? 'text-gray-400' : 'text-amber-500'" x-text="r.statusLabel"></span></td>
+                      <td class="px-3 py-2 font-mono text-gray-400" x-text="r.hora"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <!-- WhatsApp mockup -->
+          <div class="col-span-2 flex flex-col items-center">
+            <div class="w-72 bg-gray-900 rounded-[2rem] p-2 shadow-xl">
+              <div class="bg-white rounded-[1.5rem] overflow-hidden">
+                <!-- WA header -->
+                <div class="bg-[#075e54] text-white px-4 py-3 flex items-center gap-3">
+                  <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center text-xs font-bold">C</div>
+                  <div><p class="text-sm font-semibold">CEMIG</p><p class="text-[10px] opacity-80">online</p></div>
+                </div>
+                <!-- WA chat -->
+                <div class="bg-[#ece5dd] p-3 space-y-2" style="min-height:320px">
+                  <div class="whatsapp-bubble received">
+                    <p>Olá Maria! A CEMIG registrou o restabelecimento de energia na sua região.</p>
+                    <p class="mt-1 font-medium">Protocolo: <span class="font-mono">847-001</span></p>
+                    <p class="mt-2 font-semibold">Sua energia voltou?</p>
+                    <p class="mt-1">1️⃣ Sim, voltou</p>
+                    <p>2️⃣ Não, continuo sem energia</p>
+                    <p>3️⃣ Não estou no local</p>
+                    <p class="time">14:47</p>
+                  </div>
+                  <div class="whatsapp-bubble sent">
+                    <p>2</p>
+                    <p class="time">14:47 ✓✓</p>
+                  </div>
+                  <div class="whatsapp-bubble received">
+                    <p>Obrigado Maria. Registramos sua resposta. Nossa equipe será notificada para verificação na sua região.</p>
+                    <p class="time">14:47</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Insight -->
+        <div class="bg-cemig-light border border-cemig/20 rounded-xl p-4 flex items-start gap-3">
+          <div class="w-8 h-8 bg-cemig rounded-lg flex items-center justify-center flex-shrink-0"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg></div>
+          <div><p class="text-sm font-semibold text-cemig-dark">Padrão detectado pelo Motor IA</p><p class="text-sm text-gray-700 mt-1">Os 3 reclamantes que responderam "Não" estão <strong>todos no Ramal A</strong> (<span class="font-mono text-xs">CF-1615824000</span>) — coincide com predição pré-despacho (78%). <span class="font-semibold text-cemig">Gerando alerta de nested outage...</span></p></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: DETECÇÃO & ALERTA -->
+      <div x-show="activeTab === 'deteccao'" x-cloak class="fade-in">
+        <div class="mb-5">
+          <h1 class="text-xl font-bold text-gray-900">Detecção & Alerta</h1>
+          <p class="text-sm text-gray-500 mt-0.5">Nested outage confirmado — Alerta gerado com localização</p>
+        </div>
+        <!-- Alert -->
+        <div class="bg-red-600 text-white rounded-xl p-5 mb-5">
+          <div class="flex items-start gap-4">
+            <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0"><svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg></div>
+            <div class="flex-1">
+              <p class="text-lg font-bold">ALERTA DE NESTED OUTAGE</p>
+              <p class="text-sm opacity-90 mt-1">Ocorrência <span class="font-mono font-bold">OC-2026-0847</span> · Defeito secundário provável</p>
+              <div class="grid grid-cols-2 gap-x-8 gap-y-1 mt-3 text-sm">
+                <p><span class="opacity-70">Trecho:</span> <span class="font-semibold">Ramal A — Alimentador BHPM-18</span></p>
+                <p><span class="opacity-70">Equipamento:</span> <span class="font-mono font-semibold">CF-1615824000</span> (Chave-fusível TIP 22)</p>
+                <p><span class="opacity-70">Localização:</span> <span class="font-semibold">Rua das Flores, entre postes P-1247 e P-1252</span></p>
+                <p><span class="opacity-70">Confiança:</span> <span class="font-bold text-lg">94%</span></p>
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-3 mt-4 pt-3 border-t border-white/20">
+            <button class="bg-white text-red-600 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-red-50 transition">Enviar alerta ao ADMS</button>
+            <button class="bg-white/10 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-white/20 transition">Ver detalhes</button>
+          </div>
+        </div>
+        <!-- Topology + Evidence -->
+        <div class="grid grid-cols-2 gap-4 mb-5">
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+            <h2 class="text-sm font-semibold text-gray-700 mb-2">Topologia — Overlay de Respostas</h2>
+            <svg viewBox="0 0 520 280" class="w-full" xmlns="http://www.w3.org/2000/svg">
+              <line x1="30" y1="140" x2="160" y2="140" class="topo-line"/>
+              <line x1="160" y1="140" x2="260" y2="140" class="topo-line"/>
+              <rect x="15" y="128" width="30" height="24" rx="3" fill="#1e3a5f"/><text x="30" y="143" text-anchor="middle" fill="white" font-size="7" font-weight="600">DJ</text>
+              <!-- Religador FIXED -->
+              <circle cx="160" cy="140" r="14" fill="#16a34a" stroke="#15803d" stroke-width="2"/><text x="160" y="144" text-anchor="middle" fill="white" font-size="7" font-weight="700">RL</text>
+              <text x="160" y="120" text-anchor="middle" fill="#16a34a" font-size="7" font-weight="600">✓ CORRIGIDO</text>
+              <!-- Ramal A NESTED -->
+              <line x1="260" y1="140" x2="340" y2="55" stroke="#dc2626" stroke-width="3" fill="none"/>
+              <rect x="330" y="40" width="60" height="30" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+              <text x="360" y="52" text-anchor="middle" fill="white" font-size="7" font-weight="700">CF</text>
+              <text x="360" y="63" text-anchor="middle" fill="white" font-size="5" class="font-mono">1615824000</text>
+              <circle cx="360" cy="55" r="6" fill="none" stroke="#dc2626"><animate attributeName="r" values="22;32;22" dur="1.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="1.5s" repeatCount="indefinite"/></circle>
+              <text x="412" y="42" fill="#dc2626" font-size="7" font-weight="700">NESTED OUTAGE</text>
+              <line x1="390" y1="55" x2="440" y2="35"/><circle cx="448" cy="31" r="5" fill="#dc2626"/><circle cx="462" cy="38" r="5" fill="#dc2626"/><circle cx="456" cy="24" r="5" fill="#dc2626"/>
+              <text x="475" y="35" fill="#dc2626" font-size="6" font-weight="600">3 "Não voltou"</text>
+              <!-- Ramal B OK -->
+              <line x1="260" y1="140" x2="340" y2="140" class="topo-branch"/>
+              <rect x="330" y="128" width="50" height="24" rx="4" fill="#f0faf5" stroke="#015f3d"/><text x="355" y="143" text-anchor="middle" fill="#015f3d" font-size="7">TR</text>
+              <circle cx="410" cy="132" r="4" fill="#16a34a"/><circle cx="420" cy="140" r="4" fill="#16a34a"/><text x="435" y="140" font-size="6" fill="#16a34a">✓ OK</text>
+              <!-- Ramal C OK -->
+              <line x1="260" y1="140" x2="340" y2="225" class="topo-branch"/>
+              <rect x="330" y="213" width="50" height="24" rx="4" fill="#f0faf5" stroke="#015f3d"/><text x="355" y="228" text-anchor="middle" fill="#015f3d" font-size="7">CF</text>
+              <circle cx="410" cy="225" r="4" fill="#16a34a"/><circle cx="420" cy="218" r="4" fill="#16a34a"/><text x="435" y="225" font-size="6" fill="#16a34a">✓ OK</text>
+              <!-- Dispatch arrow -->
+              <line x1="440" y1="70" x2="400" y2="55" stroke="#dc2626" stroke-width="1.5" marker-end="url(#arrowRed)"/>
+              <defs><marker id="arrowRed" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#dc2626"/></marker></defs>
+              <text x="455" y="75" fill="#dc2626" font-size="6" font-weight="600">Redespacho →</text>
+            </svg>
+          </div>
+          <!-- Reprocessing flow -->
+          <div class="space-y-3">
+            <h2 class="text-sm font-semibold text-gray-700">O que a IA fez com as respostas?</h2>
+            <!-- Step 1 -->
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-3">
+              <div class="flex items-start gap-3">
+                <div class="w-7 h-7 bg-cemig rounded-lg flex items-center justify-center flex-shrink-0"><span class="text-white font-bold text-xs">1</span></div>
+                <div>
+                  <p class="text-xs font-semibold text-gray-800">Recebeu 3 respostas "Não voltou"</p>
+                  <p class="text-[10px] text-gray-500 mt-0.5">Maria S., João P., Ana L. — todos responderam que continuam sem energia após o reparo</p>
+                </div>
+              </div>
+            </div>
+            <!-- Step 2 -->
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-3">
+              <div class="flex items-start gap-3">
+                <div class="w-7 h-7 bg-cemig rounded-lg flex items-center justify-center flex-shrink-0"><span class="text-white font-bold text-xs">2</span></div>
+                <div>
+                  <p class="text-xs font-semibold text-gray-800">Localizou na topologia (BDGD)</p>
+                  <p class="text-[10px] text-gray-500 mt-0.5">Os 3 estão conectados a jusante de <span class="font-mono">CF-1615824000</span>. Nenhum consumidor a montante dessa chave reportou problema.</p>
+                </div>
+              </div>
+            </div>
+            <!-- Step 3 -->
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-3">
+              <div class="flex items-start gap-3">
+                <div class="w-7 h-7 bg-accent rounded-lg flex items-center justify-center flex-shrink-0"><span class="text-white font-bold text-xs">3</span></div>
+                <div>
+                  <p class="text-xs font-semibold text-gray-800">Comparou com predição proativa</p>
+                  <p class="text-[10px] text-gray-500 mt-0.5">Pré-despacho apontou 78% de risco neste ramal. As respostas <strong>confirmaram</strong> a predição.</p>
+                </div>
+              </div>
+            </div>
+            <!-- Step 4 -->
+            <div class="bg-red-50 rounded-xl border border-red-200 p-3">
+              <div class="flex items-start gap-3">
+                <div class="w-7 h-7 bg-red-600 rounded-lg flex items-center justify-center flex-shrink-0"><span class="text-white font-bold text-xs">4</span></div>
+                <div>
+                  <p class="text-xs font-semibold text-red-800">Conclusão: fusível queimado no Ramal A</p>
+                  <p class="text-[10px] text-red-600 mt-0.5">Padrão consistente: todos a jusante, nenhum a montante → chave-fusível <span class="font-mono">CF-1615824000</span> não operou. Alerta gerado para redespacho.</p>
+                </div>
+              </div>
+            </div>
+            <!-- Confidence -->
+            <div class="bg-gray-50 rounded-xl border border-gray-200 p-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-[10px] text-gray-500 font-semibold uppercase tracking-wider">Confiança</p>
+                  <p class="text-[10px] text-gray-400 mt-0.5">Predição + Confirmação + Topologia + Histórico</p>
+                </div>
+                <div class="flex items-center gap-2"><div class="w-32 h-2.5 bg-gray-200 rounded-full"><div class="h-full bg-gradient-to-r from-cemig to-accent rounded-full" style="width:94%"></div></div><span class="text-sm font-bold text-cemig">94%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Timeline -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+          <h2 class="text-sm font-semibold text-gray-700 mb-3">Timeline da Detecção</h2>
+          <div class="flex items-center justify-between">
+            <template x-for="(ev, i) in timeline" :key="i">
+              <div class="flex items-center" :class="i < timeline.length - 1 ? 'flex-1' : ''">
+                <div class="flex flex-col items-center">
+                  <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" :class="ev.color"><span x-text="ev.icon"></span></div>
+                  <p class="text-[10px] font-mono text-gray-500 mt-1" x-text="ev.hora"></p>
+                  <p class="text-[10px] text-gray-600 font-medium text-center max-w-[80px]" x-text="ev.label"></p>
+                </div>
+                <div x-show="i < timeline.length - 1" class="flex-1 h-0.5 bg-gray-200 mx-1 mt-[-16px]"></div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: MOTOR IA -->
+      <div x-show="activeTab === 'motoria'" x-cloak class="fade-in">
+        <div class="mb-5">
+          <h1 class="text-xl font-bold text-gray-900">Motor IA</h1>
+          <p class="text-sm text-gray-500 mt-0.5">Como a IA decide onde tem nested outage?</p>
+        </div>
+
+        <!-- Pergunta central -->
+        <div class="bg-cemig-light border border-cemig/20 rounded-xl p-4 mb-6">
+          <p class="text-sm text-gray-700"><strong class="text-cemig">O problema:</strong> Religadores (<span class="font-mono text-xs">36.669</span>) reportam status ao ADMS. Chaves-fusível (<span class="font-mono text-xs">618.713</span>) <strong>não</strong> — queimam silenciosamente. Como saber qual das 618 mil fusíveis falhou?</p>
+        </div>
+
+        <!-- Fontes de dados -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 mb-6">
+          <h2 class="text-sm font-semibold text-gray-700 mb-4">Fontes de dados do Motor IA</h2>
+          <div class="grid grid-cols-4 gap-3">
+            <div class="border-2 border-cemig/30 bg-cemig-50 rounded-xl p-3 text-center">
+              <div class="w-10 h-10 bg-cemig rounded-lg flex items-center justify-center mx-auto mb-2"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg></div>
+              <p class="text-xs font-bold text-cemig-dark">Reclamações da Ocorrência</p>
+              <p class="text-[10px] text-gray-500 mt-1">18 protocolos abertos com endereço do consumidor</p>
+              <p class="text-[10px] text-gray-400 mt-0.5 font-mono">Fonte: ADMS</p>
+            </div>
+            <div class="border-2 border-cemig/30 bg-cemig-50 rounded-xl p-3 text-center">
+              <div class="w-10 h-10 bg-cemig rounded-lg flex items-center justify-center mx-auto mb-2"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg></div>
+              <p class="text-xs font-bold text-cemig-dark">Topologia da Rede</p>
+              <p class="text-[10px] text-gray-500 mt-1">Alimentador → ramal → chave-fusível → trafo → consumidor</p>
+              <p class="text-[10px] text-gray-400 mt-0.5 font-mono">Fonte: BDGD (DMReg)</p>
+            </div>
+            <div class="border-2 border-cemig/30 bg-cemig-50 rounded-xl p-3 text-center">
+              <div class="w-10 h-10 bg-cemig rounded-lg flex items-center justify-center mx-auto mb-2"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+              <p class="text-xs font-bold text-cemig-dark">Histórico de Interrupções</p>
+              <p class="text-[10px] text-gray-500 mt-1">Ocorrências passadas por trecho e equipamento</p>
+              <p class="text-[10px] text-gray-400 mt-0.5 font-mono">Fonte: ADMS/OMS</p>
+            </div>
+            <div class="border-2 border-accent/30 bg-accent-light rounded-xl p-3 text-center">
+              <div class="w-10 h-10 bg-accent rounded-lg flex items-center justify-center mx-auto mb-2"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg></div>
+              <p class="text-xs font-bold text-amber-800">Respostas WhatsApp</p>
+              <p class="text-[10px] text-gray-500 mt-1">Confirmação pós-reparo: "Voltou" ou "Não voltou"</p>
+              <p class="text-[10px] text-gray-400 mt-0.5 font-mono">Fonte: WhatsApp API</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-center mt-3">
+            <svg class="w-5 h-5 text-gray-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+            <span class="text-[10px] text-gray-400 mx-2">Essas 4 fontes alimentam a análise abaixo</span>
+            <svg class="w-5 h-5 text-gray-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+          </div>
+        </div>
+
+        <!-- Fluxo passo a passo -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-6">
+          <h2 class="text-sm font-semibold text-gray-700 mb-5">Passo a passo da análise</h2>
+          <div class="space-y-4">
+            <!-- Passo 1 -->
+            <div class="flex items-start gap-4">
+              <div class="w-10 h-10 bg-cemig rounded-xl flex items-center justify-center flex-shrink-0"><span class="text-white font-bold text-sm">1</span></div>
+              <div class="flex-1 border-b border-gray-100 pb-4">
+                <p class="text-sm font-semibold text-gray-800">Ocorrência chega do ADMS</p>
+                <p class="text-xs text-gray-500 mt-1">Religador atuou → ADMS registra evento → SinergIA recebe os dados da ocorrência e a lista de reclamantes com protocolo aberto</p>
+              </div>
+            </div>
+            <!-- Passo 2 -->
+            <div class="flex items-start gap-4">
+              <div class="w-10 h-10 bg-cemig rounded-xl flex items-center justify-center flex-shrink-0"><span class="text-white font-bold text-sm">2</span></div>
+              <div class="flex-1 border-b border-gray-100 pb-4">
+                <p class="text-sm font-semibold text-gray-800">Localiza cada reclamante na topologia (BDGD)</p>
+                <p class="text-xs text-gray-500 mt-1">Endereço do reclamante → trafo → ramal → equipamento de proteção. Agora sabemos <strong>em qual trecho da rede</strong> cada reclamante está conectado.</p>
+              </div>
+            </div>
+            <!-- Passo 3 -->
+            <div class="flex items-start gap-4">
+              <div class="w-10 h-10 bg-accent rounded-xl flex items-center justify-center flex-shrink-0"><span class="text-white font-bold text-sm">3</span></div>
+              <div class="flex-1 border-b border-gray-100 pb-4">
+                <p class="text-sm font-semibold text-gray-800">Analisa a concentração de reclamantes por trecho</p>
+                <p class="text-xs text-gray-500 mt-1">Se um ramal que atende 15% das UCs concentra 33% dos reclamantes → <strong>concentração anormal</strong> → sinal de defeito naquele ramal específico</p>
+                <div class="mt-2 flex gap-3">
+                  <span class="text-[10px] bg-red-100 text-red-700 px-2 py-1 rounded font-semibold">Ramal A: 6 de 18 (33%) — atende 15% das UCs</span>
+                  <span class="text-[10px] bg-amber-100 text-amber-700 px-2 py-1 rounded">Ramal B: 5 de 18 (28%) — proporcional</span>
+                  <span class="text-[10px] bg-green-100 text-green-700 px-2 py-1 rounded">Ramal C: 3 de 18 (17%) — proporcional</span>
+                </div>
+              </div>
+            </div>
+            <!-- Passo 4 -->
+            <div class="flex items-start gap-4">
+              <div class="w-10 h-10 bg-accent rounded-xl flex items-center justify-center flex-shrink-0"><span class="text-white font-bold text-sm">4</span></div>
+              <div class="flex-1 border-b border-gray-100 pb-4">
+                <p class="text-sm font-semibold text-gray-800">Cruza com histórico de ocorrências</p>
+                <p class="text-xs text-gray-500 mt-1">Ramal A já teve <strong>3 nested outages nos últimos 12 meses</strong>. Combinado com a concentração anormal, o risco sobe para 78%.</p>
+              </div>
+            </div>
+            <!-- Passo 5 -->
+            <div class="flex items-start gap-4">
+              <div class="w-10 h-10 bg-red-600 rounded-xl flex items-center justify-center flex-shrink-0"><span class="text-white font-bold text-sm">5</span></div>
+              <div class="flex-1">
+                <p class="text-sm font-semibold text-gray-800">Gera recomendação pré-despacho + prioriza confirmação pós-reparo</p>
+                <p class="text-xs text-gray-500 mt-1"><strong>Antes do reparo:</strong> alerta para equipe verificar Ramal A.<br><strong>Depois do reparo:</strong> prioriza contato com os 6 reclamantes do Ramal A primeiro via WhatsApp.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feedback loop -->
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+          <h2 class="text-sm font-semibold text-gray-700 mb-4">Aprendizado contínuo</h2>
+          <div class="flex items-center justify-center gap-2">
+            <template x-for="(step, i) in feedbackLoop" :key="i">
+              <div class="flex items-center">
+                <div class="px-4 py-3 bg-cemig-light border border-cemig/20 rounded-lg text-center"><p class="text-xs font-semibold text-cemig" x-text="step"></p></div>
+                <svg x-show="i < feedbackLoop.length - 1" class="w-5 h-5 text-cemig flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"/></svg>
+              </div>
+            </template>
+          </div>
+          <p class="text-xs text-gray-500 mt-3 text-center">Cada ocorrência resolvida alimenta o modelo. Quanto mais dados, melhor a predição.</p>
+        </div>
+      </div>
+
+      <!-- TAB 6: RESULTADOS -->
+      <div x-show="activeTab === 'resultados'" x-cloak class="fade-in">
+        <div class="mb-5">
+          <h1 class="text-xl font-bold text-gray-900">Resultados</h1>
+          <p class="text-sm text-gray-500 mt-0.5">Impacto acumulado — Projeção de 3 meses de PoC</p>
+        </div>
+        <!-- KPIs -->
+        <div class="grid grid-cols-4 gap-4 mb-6">
+          <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+            <p class="text-xs text-gray-500">Nested Outages Detectados</p>
+            <p class="text-3xl font-bold text-cemig mt-1">47</p>
+            <p class="text-[10px] text-green-600 mt-1">+12 este mês</p>
+          </div>
+          <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+            <p class="text-xs text-gray-500">Deslocamentos Evitados</p>
+            <p class="text-3xl font-bold text-cemig mt-1">89</p>
+            <p class="text-[10px] text-green-600 mt-1">R$ 44.500 economizados</p>
+          </div>
+          <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+            <p class="text-xs text-gray-500">Tempo Médio Detecção</p>
+            <p class="text-3xl font-bold text-accent mt-1">27 <span class="text-base font-normal text-gray-400">min</span></p>
+            <p class="text-[10px] text-green-600 mt-1">-40% vs sem SinergIA</p>
+          </div>
+          <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+            <p class="text-xs text-gray-500">DEC Evitado</p>
+            <p class="text-3xl font-bold text-cemig mt-1">0,34<span class="text-base font-normal text-gray-400">h</span></p>
+            <p class="text-[10px] text-green-600 mt-1">≈ R$ 180K em compensações</p>
+          </div>
+        </div>
+        <!-- Chart + Table -->
+        <div class="grid grid-cols-2 gap-4 mb-5">
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+            <h2 class="text-sm font-semibold text-gray-700 mb-3">Evolução Mensal — PoC 3 Meses</h2>
+            <div class="h-56"><canvas id="chartEvolucao"></canvas></div>
+          </div>
+          <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+            <h2 class="text-sm font-semibold text-gray-700 mb-3">Comparativo Antes / Depois</h2>
+            <table class="w-full text-sm">
+              <thead><tr class="text-xs text-gray-500 uppercase border-b"><th class="pb-2 text-left">Indicador</th><th class="pb-2 text-center">Sem SinergIA</th><th class="pb-2 text-center">Com SinergIA</th></tr></thead>
+              <tbody class="text-xs">
+                <tr class="border-b border-gray-50"><td class="py-3">Detecção de nested outage</td><td class="py-3 text-center text-gray-500">Só quando cliente liga de novo</td><td class="py-3 text-center font-semibold text-cemig">27 min (automático)</td></tr>
+                <tr class="border-b border-gray-50"><td class="py-3">Deslocamentos por nested</td><td class="py-3 text-center text-gray-500">~12/mês desnecessários</td><td class="py-3 text-center font-semibold text-cemig">3/mês (↓75%)</td></tr>
+                <tr class="border-b border-gray-50"><td class="py-3">DEC adicional por nested</td><td class="py-3 text-center text-gray-500">+0,8h/mês</td><td class="py-3 text-center font-semibold text-cemig">+0,46h/mês</td></tr>
+                <tr><td class="py-3">Custo mensal nested outages</td><td class="py-3 text-center text-gray-500">R$ 96K</td><td class="py-3 text-center font-semibold text-cemig">R$ 51K (↓47%)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <!-- Projection -->
+        <div class="bg-cemig text-white rounded-xl p-5">
+          <p class="text-xs uppercase tracking-wider opacity-70 mb-2">Projeção 12 Meses</p>
+          <div class="grid grid-cols-4 gap-6">
+            <div><p class="text-3xl font-bold">1.068</p><p class="text-sm opacity-80">deslocamentos evitados</p></div>
+            <div><p class="text-3xl font-bold">R$ 534K</p><p class="text-sm opacity-80">economizados</p></div>
+            <div><p class="text-3xl font-bold">4,1h</p><p class="text-sm opacity-80">de DEC evitados</p></div>
+            <div><p class="text-3xl font-bold">3,2x</p><p class="text-sm opacity-80">ROI estimado</p></div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-gray-200 h-10 flex items-center justify-center text-[11px] text-gray-400">
+    SinergIA v0.1 — Prova de Conceito &nbsp;|&nbsp; Inova Cemig Lab — Ciclo 4, Desafio 8
+  </footer>
+
+  <script>
+  function app() {
+    return {
+      activeTab: 'painel',
+      chartsInit: {},
+      tabs: [
+        {id:'painel', label:'Painel Operacional'},
+        {id:'predespacho', label:'Pré-Despacho'},
+        {id:'confirmacao', label:'Confirmação Ativa'},
+        {id:'deteccao', label:'Detecção & Alerta'},
+        {id:'motoria', label:'Motor IA'},
+        {id:'resultados', label:'Resultados'},
+      ],
+      kpis: [
+        {label:'Ocorrências Ativas',value:'12',color:'text-gray-900',trend:'+3 hoje',trendColor:'text-amber-600'},
+        {label:'Confirmações Enviadas',value:'847',color:'text-gray-900',trend:'+124 hoje',trendColor:'text-cemig'},
+        {label:'Taxa de Resposta',value:'43%',color:'text-cemig',trend:'Estável',trendColor:'text-gray-400'},
+        {label:'Nested Detectados',value:'3',color:'text-red-600',trend:'+1 agora',trendColor:'text-red-500'},
+        {label:'Deslocamentos Evitados',value:'7',color:'text-cemig',trend:'R$ 3.500',trendColor:'text-cemig'},
+      ],
+      ocorrencias: [
+        {id:'OC-2026-0847',alimentador:'BHPM-18',hora:'14:23',status:'nested',desc:'Nested detectado'},
+        {id:'OC-2026-0846',alimentador:'BHCT-235',hora:'13:51',status:'ok',desc:'100% confirmado'},
+        {id:'OC-2026-0845',alimentador:'BETD-213',hora:'12:08',status:'aguardando',desc:'Aguardando (67%)'},
+        {id:'OC-2026-0844',alimentador:'BHSN-25',hora:'11:35',status:'ok',desc:'95% confirmado'},
+        {id:'OC-2026-0843',alimentador:'SLAD-206',hora:'09:12',status:'ok',desc:'100% confirmado'},
+      ],
+      reclamantes: [
+        {num:1,protocolo:'847-001',nome:'Maria S.',risco:'alto',canal:'WhatsApp',status:'nao',statusLabel:'❌ Não voltou',hora:'14:47',ramal:'A'},
+        {num:2,protocolo:'847-002',nome:'João P.',risco:'alto',canal:'WhatsApp',status:'nao',statusLabel:'❌ Não voltou',hora:'14:48',ramal:'A'},
+        {num:3,protocolo:'847-003',nome:'Ana L.',risco:'alto',canal:'WhatsApp',status:'nao',statusLabel:'❌ Não voltou',hora:'14:49',ramal:'A'},
+        {num:4,protocolo:'847-004',nome:'Carlos M.',risco:'medio',canal:'WhatsApp',status:'sim',statusLabel:'✅ Voltou',hora:'14:45',ramal:'B'},
+        {num:5,protocolo:'847-005',nome:'Rosa T.',risco:'medio',canal:'SMS',status:'sim',statusLabel:'✅ Voltou',hora:'14:52',ramal:'B'},
+        {num:6,protocolo:'847-006',nome:'Pedro R.',risco:'medio',canal:'WhatsApp',status:'sim',statusLabel:'✅ Voltou',hora:'14:46',ramal:'C'},
+        {num:7,protocolo:'847-007',nome:'Lucia F.',risco:'medio',canal:'WhatsApp',status:'sim',statusLabel:'✅ Voltou',hora:'14:50',ramal:'B'},
+        {num:8,protocolo:'847-008',nome:'Antonio G.',risco:'medio',canal:'SMS',status:'sim',statusLabel:'✅ Voltou',hora:'14:53',ramal:'C'},
+        {num:9,protocolo:'847-009',nome:'Sandra M.',risco:'baixo',canal:'WhatsApp',status:'sim',statusLabel:'✅ Voltou',hora:'14:48',ramal:'C'},
+        {num:10,protocolo:'847-010',nome:'Roberto C.',risco:'baixo',canal:'WhatsApp',status:'sim',statusLabel:'✅ Voltou',hora:'14:51',ramal:'B'},
+        {num:11,protocolo:'847-011',nome:'Fernanda L.',risco:'baixo',canal:'WhatsApp',status:'sim',statusLabel:'✅ Voltou',hora:'14:54',ramal:'C'},
+        {num:12,protocolo:'847-012',nome:'José A.',risco:'baixo',canal:'SMS',status:'sem',statusLabel:'⏳ Sem resposta',hora:'—',ramal:'B'},
+        {num:13,protocolo:'847-013',nome:'Marta S.',risco:'baixo',canal:'WhatsApp',status:'sem',statusLabel:'⏳ Sem resposta',hora:'—',ramal:'C'},
+        {num:14,protocolo:'847-014',nome:'Ricardo P.',risco:'baixo',canal:'WhatsApp',status:'aguardando',statusLabel:'🔄 Aguardando',hora:'—',ramal:'B'},
+        {num:15,protocolo:'847-015',nome:'Cláudia V.',risco:'baixo',canal:'WhatsApp',status:'aguardando',statusLabel:'🔄 Aguardando',hora:'—',ramal:'C'},
+        {num:16,protocolo:'847-016',nome:'Marcos T.',risco:'baixo',canal:'SMS',status:'aguardando',statusLabel:'🔄 Aguardando',hora:'—',ramal:'C'},
+        {num:17,protocolo:'847-017',nome:'Eliane B.',risco:'baixo',canal:'WhatsApp',status:'aguardando',statusLabel:'🔄 Aguardando',hora:'—',ramal:'B'},
+        {num:18,protocolo:'847-018',nome:'Pedro F.',risco:'baixo',canal:'WhatsApp',status:'aguardando',statusLabel:'🔄 Aguardando',hora:'—',ramal:'C'},
+      ],
+      timeline: [
+        {hora:'14:23',label:'Ocorrência',icon:'⚡',color:'bg-accent'},
+        {hora:'14:25',label:'Predição IA',icon:'🧠',color:'bg-cemig'},
+        {hora:'14:38',label:'Reparo',icon:'🔧',color:'bg-blue-500'},
+        {hora:'14:47',label:'Confirmação',icon:'💬',color:'bg-purple-500'},
+        {hora:'14:50',label:'Alerta gerado',icon:'🚨',color:'bg-red-500'},
+        {hora:'14:52',label:'Redespacho',icon:'🚛',color:'bg-cemig-dark'},
+      ],
+      pipeline: [
+        {label:'Evento ADMS',active:true},
+        {label:'Enriquecimento BDGD',active:true},
+        {label:'Extração de Features',active:true},
+        {label:'Modelo ML',active:true},
+        {label:'Score de Risco',active:false},
+        {label:'Priorização',active:false},
+        {label:'Ação',active:false},
+      ],
+      feedbackLoop: ['Predição','Confirmação','Resultado Real','Ajuste do Modelo','Predição Melhorada'],
+      init() { this.$nextTick(() => this.initChartsFor('painel')) },
+      initChartsFor(tab) {
+        setTimeout(() => {
+          if (tab === 'painel' && !this.chartsInit.painel) { this.initChartOcorrencias(); this.chartsInit.painel = true; }
+          if (tab === 'predespacho' && !this.chartsInit.predespacho) { this.initChartHistorico(); this.chartsInit.predespacho = true; }
+          // motoria tab no longer has charts
+          if (tab === 'resultados' && !this.chartsInit.resultados) { this.initChartEvolucao(); this.chartsInit.resultados = true; }
+        }, 100);
+      },
+      initChartOcorrencias() {
+        const ctx = document.getElementById('chartOcorrencias');
+        if (!ctx) return;
+        new Chart(ctx, {
+          type:'bar',
+          data:{
+            labels:['6h','7h','8h','9h','10h','11h','12h','13h','14h','15h','16h','17h','18h','19h','20h','21h','22h'],
+            datasets:[{label:'Ocorrências',data:[2,5,8,12,15,18,14,16,28,32,35,30,24,18,14,10,6],backgroundColor:'#015f3d',borderRadius:4,barThickness:16}]
+          },
+          options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#f3f4f6'}},x:{grid:{display:false}}}}
+        });
+      },
+      initChartHistorico() {
+        const ctx = document.getElementById('chartHistorico');
+        if (!ctx) return;
+        new Chart(ctx, {
+          type:'bar',
+          data:{
+            labels:['Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez','Jan','Fev','Mar'],
+            datasets:[
+              {label:'Ocorrências totais',data:[3,2,1,4,2,3,5,3,2,4,3,5],backgroundColor:'#015f3d',borderRadius:3,barThickness:14},
+              {label:'Nested outages',data:[1,0,0,1,0,1,1,0,0,1,0,2],backgroundColor:'#dc2626',borderRadius:3,barThickness:14}
+            ]
+          },
+          options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}},scales:{y:{beginAtZero:true,ticks:{stepSize:1},grid:{color:'#f3f4f6'},title:{display:true,text:'Qtd',font:{size:10}}},x:{grid:{display:false}}}}
+        });
+      },
+      initChartFeatures() {
+        const ctx = document.getElementById('chartFeatures');
+        if (!ctx) return;
+        new Chart(ctx, {
+          type:'bar',
+          data:{
+            labels:['Histórico nested','Dist. topológica','Idade equipamento','Sazonalidade','Clima','Perfil de carga','Vegetação'],
+            datasets:[{data:[28,19,14,13,11,8,7],backgroundColor:['#015f3d','#015f3d','#016d47','#01805a','#019a6e','#02b482','#02ce96'],borderRadius:4,barThickness:20}]
+          },
+          options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{max:35,grid:{color:'#f3f4f6'},ticks:{callback:v=>v+'%'}},y:{grid:{display:false}}}}
+        });
+      },
+      initChartEvolucao() {
+        const ctx = document.getElementById('chartEvolucao');
+        if (!ctx) return;
+        new Chart(ctx, {
+          type:'line',
+          data:{
+            labels:['Mês 1','Mês 2','Mês 3'],
+            datasets:[
+              {label:'Nested detectados',data:[10,18,19],borderColor:'#dc2626',backgroundColor:'rgba(220,38,38,0.1)',borderWidth:2.5,pointRadius:5,fill:true,tension:0.3},
+              {label:'Deslocamentos evitados',data:[20,32,37],borderColor:'#015f3d',backgroundColor:'rgba(1,95,61,0.1)',borderWidth:2.5,pointRadius:5,fill:true,tension:0.3},
+              {label:'Taxa resposta %',data:[38,42,43],borderColor:'#fe9007',borderWidth:2,pointRadius:4,fill:false,tension:0.3,borderDash:[4,4]}
+            ]
+          },
+          options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}},scales:{y:{beginAtZero:true,grid:{color:'#f3f4f6'}},x:{grid:{display:false}}}}
+        });
+      }
+    }
+  }
+  </script>
+</body>
+</html>
